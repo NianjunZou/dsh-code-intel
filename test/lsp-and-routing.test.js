@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { apply, createCodeIntelEngine } from '../lib/index.js'
+import { Config, apply, createCodeIntelEngine } from '../lib/index.js'
 import { LspClient } from '../lib/lsp-client.js'
-import { ManagedLspPool } from '../lib/lsp-pool.js'
+import { ManagedLspPool, checkMemoryBudget } from '../lib/lsp-pool.js'
 import { OpenIdeaBridge } from '../lib/openidea-bridge.js'
 import { resolveWorktreeRoot } from '../lib/worktree.js'
 
@@ -228,6 +228,130 @@ test('createCodeIntelEngine degrades from offline OpenIDEA to L1 immediately in 
     assert.ok(out.includes('demo.App'))
   } finally {
     await engine.dispose()
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('checkMemoryBudget parses macOS memory_pressure/vm_stat and Linux meminfo', () => {
+  const okDarwin = checkMemoryBudget({
+    platform: 'darwin',
+    minAvailableMemoryMb: 2048,
+    minFreePercent: 15,
+    totalmemFn: () => 16 * 1024 * 1024 * 1024,
+    execImpl: () => 'The system has 17179869184 (1048576 pages with a page size of 16384).\nSystem-wide memory free percentage: 46%\n',
+  })
+  assert.equal(okDarwin.ok, true)
+  assert.equal(okDarwin.freePercent, 46)
+  assert.equal(okDarwin.source, 'darwin:memory_pressure')
+
+  const lowDarwin = checkMemoryBudget({
+    platform: 'darwin',
+    minAvailableMemoryMb: 2048,
+    minFreePercent: 15,
+    totalmemFn: () => 16 * 1024 * 1024 * 1024,
+    execImpl: () => 'The system has 17179869184 (1048576 pages with a page size of 16384).\nSystem-wide memory free percentage: 8%\n',
+  })
+  assert.equal(lowDarwin.ok, false)
+  assert.match(lowDarwin.reason, /low memory/)
+
+  const vmStatDarwin = checkMemoryBudget({
+    platform: 'darwin',
+    minAvailableMemoryMb: 1024,
+    minFreePercent: 10,
+    totalmemFn: () => 16 * 1024 * 1024 * 1024,
+    execImpl: (cmd) => {
+      if (cmd === 'memory_pressure') throw new Error('unavailable')
+      return 'Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free: 50000.\nPages inactive: 100000.\nPages speculative: 10000.\nPages purgeable: 20000.\n'
+    },
+  })
+  assert.equal(vmStatDarwin.ok, true)
+  assert.equal(vmStatDarwin.source, 'darwin:vm_stat')
+
+  const lowLinux = checkMemoryBudget({
+    platform: 'linux',
+    minAvailableMemoryMb: 2048,
+    minFreePercent: 15,
+    totalmemFn: () => 8 * 1024 * 1024 * 1024,
+    readFileImpl: () => 'MemTotal:        8192000 kB\nMemAvailable:    1024000 kB\n',
+  })
+  assert.equal(lowLinux.ok, false)
+  assert.equal(lowLinux.source, 'linux:meminfo')
+  assert.equal(lowLinux.availableMb, 1000)
+})
+
+test('default auto mode engages Java L2 without deep:true when memory is healthy and skips on low memory', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'dci-auto-'))
+  mkdirSync(join(tmp, 'src/main/java/demo'), { recursive: true })
+  writeFileSync(join(tmp, 'pom.xml'), '<project><modelVersion>4.0.0</modelVersion><groupId>demo</groupId><artifactId>app</artifactId><version>1.0.0</version></project>\n')
+  const appJava = join(tmp, 'src/main/java/demo/App.java')
+  writeFileSync(appJava, 'package demo;\npublic class App { public void go() {} }\n')
+
+  const offlineBridge = { probe: async () => ({ running: false, reason: 'offline' }), reset() {} }
+  let spawnedCount = 0
+  const cfgHealthy = Config({ openIdeaServerJson: join(tmp, 'missing.json'), java: { jdtlsBin: process.execPath } })
+  assert.equal(cfgHealthy.javaLspMode, 'auto')
+
+  const healthyPool = new ManagedLspPool({
+    cacheDir: join(tmp, 'cache-ok'),
+    getConfig: () => cfgHealthy,
+    checkMemory: () => ({ ok: true, availableMb: 6000, freePercent: 40, source: 'mock', reason: 'ok' }),
+    createClient: () => {
+      spawnedCount += 1
+      return {
+        serverName: 'jdtls',
+        state: 'ready',
+        openedDocs: new Map(),
+        lastUsedAt: Date.now(),
+        lastError: '',
+        touch() { this.lastUsedAt = Date.now() },
+        syncExternalChanges() {},
+        async start() {},
+        async waitUntilReady() { return true },
+        async references() {
+          return [{ uri: `file://${appJava}`, range: { start: { line: 1, character: 26 } } }]
+        },
+        async close() { this.state = 'closed' },
+      }
+    },
+  })
+
+  const engineOk = createCodeIntelEngine({
+    cacheDir: join(tmp, 'cache-ok'),
+    getConfig: () => cfgHealthy,
+    openIdeaBridge: offlineBridge,
+    lspPool: healthyPool,
+  })
+
+  let lowSpawned = 0
+  const lowPool = new ManagedLspPool({
+    cacheDir: join(tmp, 'cache-low'),
+    getConfig: () => cfgHealthy,
+    checkMemory: () => ({ ok: false, availableMb: 512, freePercent: 5, source: 'mock', reason: 'low memory: 512MB (5%) available, threshold 2048MB / 15%' }),
+    createClient: () => {
+      lowSpawned += 1
+      throw new Error('must not spawn LSP when memory is constrained')
+    },
+  })
+
+  const engineLow = createCodeIntelEngine({
+    cacheDir: join(tmp, 'cache-low'),
+    getConfig: () => cfgHealthy,
+    openIdeaBridge: offlineBridge,
+    lspPool: lowPool,
+  })
+
+  try {
+    const outOk = await engineOk.execute({ action: 'blast_radius', symbol: 'App', projectPath: tmp }, tmp)
+    assert.equal(spawnedCount, 1)
+    assert.ok(outOk.includes('[source: L2:jdtls'))
+
+    const outLow = await engineLow.execute({ action: 'blast_radius', symbol: 'App', projectPath: tmp }, tmp)
+    assert.equal(lowSpawned, 0)
+    assert.ok(outLow.includes('[source: L1:java-graph'))
+    assert.ok(outLow.includes('low memory'))
+  } finally {
+    await engineOk.dispose()
+    await engineLow.dispose()
     rmSync(tmp, { recursive: true, force: true })
   }
 })
