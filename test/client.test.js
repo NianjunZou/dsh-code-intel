@@ -59,7 +59,9 @@ test('CodeIntelCard renders SettingsForm with required labels, badges, mode sele
       writable: true,
       value: {
         preferOpenIdea: true,
-        javaLspMode: 'on-demand',
+        javaLspMode: 'auto',
+        minAvailableMemoryMb: 2048,
+        minMemoryFreePercent: 15,
         maxJavaLsp: 1,
         maxLightLsp: 2,
         idleMinutes: 10,
@@ -108,11 +110,11 @@ test('CodeIntelCard renders SettingsForm with required labels, badges, mode sele
   walk(page)
 
   const badges = flat.filter((n) => n.props?.className === 'dci-badge')
-  assert.equal(badges.length, 7)
+  assert.equal(badges.length, 8)
 
   const selects = flat.filter((n) => n.type === 'select')
   assert.equal(selects.length, 1)
-  assert.equal(selects[0].props.value, 'on-demand')
+  assert.equal(selects[0].props.value, 'auto')
 
   const disclosures = flat.filter((n) => n.type === 'DisclosureRow')
   assert.equal(disclosures.length, 1)

@@ -79,12 +79,13 @@ window.__ModuleLoader__.load({
       poolEmpty: '当前没有运行中的后台 LSP（0 额外常驻内存；L1 符号图随时秒级可用）。',
       worktreeCountLabel: '本会话已热同步 worktree：',
       routingTitle: 'Java 优先策略与资源上限',
-      routingHint: '默认 16 GB 内存友好策略：L1 秒级响应，Java L2 仅在需要深度语义时按需启动单实例并持久化缓存索引。',
+      routingHint: '默认在内存充足时自动启用 L2 深度语义；当可用内存低于阈值时自动优雅降级为 L1 符号图 + ast-grep。',
       preferOpenIdeaLabel: 'OpenIDEA 运行且信任当前 worktree 时优先复用其活索引',
       javaModeLabel: '无 OpenIDEA 时 Java L2（headless jdtls）策略',
-      javaModeOnDemand: '按需启动（推荐 · 默认 L1，deep/diagnostics 时起单实例 jdtls）',
-      javaModeAuto: '自动预热（进入 Java 仓后后台热加载 jdtls）',
+      javaModeAuto: '自动启用（推荐 · 内存充足时自动后台预热并启用 jdtls，资源不足自动降级）',
+      javaModeOnDemand: '按需启动（默认 L1，仅在 deep/diagnostics 时起单实例 jdtls）',
       javaModeOff: '仅用 L1 符号图 + ast-grep（永不启动独立 JVM）',
+      minAvailMemLabel: '启用 L2 LSP 最低可用内存（MB）',
       maxJavaLspLabel: 'Java jdtls 最大并发实例数（1–2）',
       maxLightLspLabel: '轻量 LSP 最大并发实例数（gopls/tsgo/clangd）',
       idleMinutesLabel: '空闲自动回收时长（分钟）',
@@ -123,12 +124,13 @@ window.__ModuleLoader__.load({
       poolEmpty: 'No active headless LSPs running (0 extra daemon RAM; L1 graph is always ready).',
       worktreeCountLabel: 'Synced worktrees in memory: ',
       routingTitle: 'Java-first policy & resource guardrails',
-      routingHint: 'Defaults stay 16 GB RAM friendly with persistent jdtls -data caches and idle eviction.',
+      routingHint: 'Auto-engages headless LSP when host memory is healthy and gracefully degrades to L1 SQLite + ast-grep under memory pressure.',
       preferOpenIdeaLabel: 'Prefer live OpenIDEA index when running and trusted',
       javaModeLabel: 'Headless Java L2 (jdtls) policy when OpenIDEA is unavailable',
-      javaModeOnDemand: 'On-demand (recommended · L1 default, jdtls on deep/diagnostics)',
-      javaModeAuto: 'Auto warm-up (background jdtls warm-up)',
+      javaModeAuto: 'Auto-engage (recommended · warm & use jdtls unless low memory)',
+      javaModeOnDemand: 'On-demand (L1 default, jdtls only on deep/diagnostics)',
       javaModeOff: 'L1 + ast-grep only (never spawn headless JVM)',
+      minAvailMemLabel: 'Min available RAM for L2 LSP (MB)',
       maxJavaLspLabel: 'Max concurrent Java jdtls instances (1–2)',
       maxLightLspLabel: 'Max lightweight LSP instances (gopls/tsgo/clangd)',
       idleMinutesLabel: 'Idle auto-eviction timeout (minutes)',
@@ -215,7 +217,9 @@ window.__ModuleLoader__.load({
       const javaCfg = cfg.java !== null && typeof cfg.java === 'object' ? cfg.java : {}
       const accepted = {
         preferOpenIdea: cfg.preferOpenIdea !== false,
-        javaLspMode: typeof cfg.javaLspMode === 'string' ? cfg.javaLspMode : 'on-demand',
+        javaLspMode: typeof cfg.javaLspMode === 'string' ? cfg.javaLspMode : 'auto',
+        minAvailableMemoryMb: typeof cfg.minAvailableMemoryMb === 'number' ? cfg.minAvailableMemoryMb : 2048,
+        minMemoryFreePercent: typeof cfg.minMemoryFreePercent === 'number' ? cfg.minMemoryFreePercent : 15,
         maxJavaLsp: typeof cfg.maxJavaLsp === 'number' ? cfg.maxJavaLsp : 1,
         maxLightLsp: typeof cfg.maxLightLsp === 'number' ? cfg.maxLightLsp : 2,
         idleMinutes: typeof cfg.idleMinutes === 'number' ? cfg.idleMinutes : 10,
@@ -250,6 +254,8 @@ window.__ModuleLoader__.load({
         const ops = [
           { op: 'set', path: ['preferOpenIdea'], value: staged.preferOpenIdea },
           { op: 'set', path: ['javaLspMode'], value: staged.javaLspMode },
+          { op: 'set', path: ['minAvailableMemoryMb'], value: Math.min(32768, Math.max(256, Number(staged.minAvailableMemoryMb) || 2048)) },
+          { op: 'set', path: ['minMemoryFreePercent'], value: staged.minMemoryFreePercent },
           { op: 'set', path: ['maxJavaLsp'], value: Math.min(2, Math.max(1, Number(staged.maxJavaLsp) || 1)) },
           { op: 'set', path: ['maxLightLsp'], value: Math.min(4, Math.max(1, Number(staged.maxLightLsp) || 2)) },
           { op: 'set', path: ['idleMinutes'], value: Math.min(120, Math.max(1, Number(staged.idleMinutes) || 10)) },
@@ -281,6 +287,7 @@ window.__ModuleLoader__.load({
 
       const b = statusInfo?.backends ?? {}
       const tc = b.toolchain ?? {}
+      const mem = b.memory
       const badges = [
         { label: 'L1 SQLite', ok: true, text: 'ready' },
         { label: 'ast-grep', ok: Boolean(b.astGrep?.available), text: b.astGrep?.available ? (b.astGrep.version || 'ready') : 'missing' },
@@ -289,6 +296,7 @@ window.__ModuleLoader__.load({
         { label: 'gopls', ok: Boolean(tc.go?.available), text: tc.go?.available ? 'ready' : 'missing' },
         { label: tc.typescript?.flavor || 'ts-lsp', ok: Boolean(tc.typescript?.available), text: tc.typescript?.available ? 'ready' : 'not installed' },
         { label: 'clangd', ok: Boolean(tc.cpp?.available), text: tc.cpp?.available ? 'ready' : 'missing' },
+        { label: 'Memory', ok: mem ? mem.ok !== false : true, text: mem ? `${mem.availableMb}MB (${mem.freePercent}%)` : 'unknown' },
       ]
       const activeLsps = Array.isArray(statusInfo?.activeLsps) ? statusInfo.activeLsps : []
       const worktreeCount = Array.isArray(statusInfo?.indexedWorktrees) ? statusInfo.indexedWorktrees.length : 0
@@ -370,13 +378,22 @@ window.__ModuleLoader__.load({
                   disabled,
                   onChange: (ev) => stagePatch({ javaLspMode: ev.target.value }),
                   children: [
-                    jsx('option', { value: 'on-demand', children: t('javaModeOnDemand') }, 'on-demand'),
                     jsx('option', { value: 'auto', children: t('javaModeAuto') }, 'auto'),
+                    jsx('option', { value: 'on-demand', children: t('javaModeOnDemand') }, 'on-demand'),
                     jsx('option', { value: 'off', children: t('javaModeOff') }, 'off'),
                   ],
                 }),
               ] }),
               jsxs('div', { className: 'dci-grid', children: [
+                jsx(SettingsValueField, {
+                  id: 'dci-min-avail-mem',
+                  label: t('minAvailMemLabel'),
+                  hint: '',
+                  text: String(staged.minAvailableMemoryMb),
+                  ...fieldProps,
+                  onEdit: (v) => stagePatch({ minAvailableMemoryMb: Number(v) || 2048 }),
+                  onReset: () => stagePatch({ minAvailableMemoryMb: 2048 }),
+                }),
                 jsx(SettingsValueField, {
                   id: 'dci-max-java-lsp',
                   label: t('maxJavaLspLabel'),
