@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Code Intelligence",
+    "description": "Zero-RAG, Java-first dual-layer code intelligence: real-time per-worktree SQLite symbol graph + ast-grep + OpenIDEA/managed headless LSP pool.",
+    "detail": "docs/DETAIL.md"
+  }
+}

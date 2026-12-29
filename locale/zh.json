@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "代码智能",
+    "description": "免 RAG、Java 优先的双层代码语义引擎：实时分 worktree SQLite 符号图 + ast-grep + OpenIDEA/受控 headless LSP 池。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}
