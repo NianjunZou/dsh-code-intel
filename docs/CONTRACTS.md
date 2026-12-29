@@ -9,7 +9,7 @@
 
 ## HTTP Control Routes (Optional `connection` service)
 
-- `GET /api/dsh-code-intel/status`: returns `{ version, cacheDir, config, backends: { l1Graph, astGrep, openIdea, toolchain }, activeLsps, indexedWorktrees }`.
+- `GET /api/dsh-code-intel/status`: returns `{ version, cacheDir, config, backends: { l1Graph, astGrep, openIdea, toolchain, memory }, activeLsps, indexedWorktrees }`.
 - `POST /api/dsh-code-intel/evict`: `{ key? }` evicts a specific or all active headless LSP processes and returns `{ ok, evicted, activeLsps }`.
 - `POST /api/dsh-code-intel/probe`: `{ action, projectPath, ... }` runs an on-demand diagnostic probe.
 

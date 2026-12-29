@@ -6,14 +6,14 @@ Designed specifically for multi-session, multi-worktree Java & polyglot developm
 
 ## Architecture Overview
 
-- **One compact `code_intel` tool** (replaces bulky 60+ tool schemas): inline concise usage guidance with `map`, `outline`, `symbol`, `hierarchy`, `blast_radius`, `call_hierarchy`, `ast_search`, `diagnostics`, and optional `ide`. Every response is priority-truncated under a configurable byte budget (`12 KiB` default) with explicit provenance (`[source: L2:openidea]`, `[source: L2:jdtls]`, `[source: L1:java-graph]`).
+- **One compact `code_intel` tool** (default-on guidance so agents engage it automatically instead of blind `grep`, replacing 60+ bulky schemas): inline concise usage guidance with `map`, `outline`, `symbol`, `hierarchy`, `blast_radius`, `call_hierarchy`, `ast_search`, `diagnostics`, and optional `ide`. Every response is priority-truncated under a configurable byte budget (`12 KiB` default) with explicit provenance (`[source: L2:openidea]`, `[source: L2:jdtls]`, `[source: L1:java-graph]`).
 - **L1 Instant Java-First Symbol Graph (zero daemon, millisecond real-time sync)**:
   - Uses Node's built-in `node:sqlite` (`~/.dsh/cache/dsh-code-intel/graphs/<worktreeKey>.sqlite`), isolating every Git worktree (including `.git` pointer files).
   - Query-time `git status` + `mtime/size` incremental dirty-file sync (~5–15ms) guarantees zero stale line numbers after external edits, subagent writes, or branch switches.
   - Java-aware extraction (`package`, `import`, `extends`/`implements` hierarchy, Maven multi-module `pom.xml` boundaries, prod vs test separation, annotations, MyBatis XML mapper `<mapper namespace>` links) + local `ast-grep` structural AST matching.
 - **L2 Compiler-Grade Semantic Pool**:
   - **OpenIDEA live reuse** (default preferred when running & trusting the worktree, zero extra memory).
-  - **Managed headless LSP fallback** (`jdtls` with persistent `-data` cache + auto-detected JDK 21+/Maven/Lombok, `gopls`, `tsgo`/`vtsls`, `clangd`, `basedpyright`) with `didChangeWatchedFiles` sync before queries, LRU cap (`maxJavaLsp=1` default), idle reaping (`10m` default), and guaranteed process-tree teardown on unload.
+  - **Auto-engaged managed headless LSP fallback with memory-budget guardrail** (`javaLspMode: "auto"` default — warms `jdtls` automatically when host RAM is above `minAvailableMemoryMb`/`minMemoryFreePercent`, and skips spawning gracefully to L1 SQLite + `ast-grep` when memory is constrained; supports persistent `-data` cache + auto-detected JDK 21+/Maven/Lombok, `gopls`, `tsgo`/`vtsls`, `clangd`, `basedpyright`, LRU cap `maxJavaLsp=1`, idle reaping `10m`, and guaranteed process-tree teardown on unload).
 
 ## Verification
 
