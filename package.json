@@ -1,9 +1,18 @@
 {
   "name": "dsh-code-intel",
   "version": "0.1.0",
-  "private": true,
+  "private": false,
   "type": "module",
   "description": "Zero-RAG, Java-first dual-layer code intelligence for DeepSeek Harness: real-time per-worktree AST/SQLite symbol graph + ast-grep + OpenIDEA/managed headless LSP pool.",
+  "author": "nianjunzou",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NianjunZou/dsh-code-intel.git"
+  },
+  "homepage": "https://github.com/NianjunZou/dsh-code-intel#readme",
+  "bugs": {
+    "url": "https://github.com/NianjunZou/dsh-code-intel/issues"
+  },
   "main": "./lib/index.js",
   "exports": {
     ".": "./lib/index.js",

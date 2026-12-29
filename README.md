@@ -15,11 +15,17 @@ Designed specifically for multi-session, multi-worktree Java & polyglot developm
   - **OpenIDEA live reuse** (default preferred when running & trusting the worktree, zero extra memory).
   - **Auto-engaged managed headless LSP fallback with memory-budget guardrail** (`javaLspMode: "auto"` default — warms `jdtls` automatically when host RAM is above `minAvailableMemoryMb`/`minMemoryFreePercent`, and skips spawning gracefully to L1 SQLite + `ast-grep` when memory is constrained; supports persistent `-data` cache + auto-detected JDK 21+/Maven/Lombok, `gopls`, `tsgo`/`vtsls`, `clangd`, `basedpyright`, LRU cap `maxJavaLsp=1`, idle reaping `10m`, and guaranteed process-tree teardown on unload).
 
-## Verification
+## Installation & Verification
+
+Install from source in DSH (**Plugins → Add plugin**) by selecting a local clone of `https://github.com/NianjunZou/dsh-code-intel`:
 
 ```sh
+git clone https://github.com/NianjunZou/dsh-code-intel.git
+cd dsh-code-intel
+npm install --ignore-scripts
 npm run check
 npm test
+npm pack --dry-run --ignore-scripts
 ```
 
 ## Documentation
