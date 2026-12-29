@@ -19,6 +19,8 @@ Designed specifically for multi-session, multi-worktree Java & polyglot developm
 
 Install via npm (`@pianner/dsh-code-intel`) in DSH (**Plugins → Add plugin**), or select a local clone of `https://github.com/NianjunZou/dsh-code-intel`:
 
+- **Release channels**: Stable releases (e.g. `0.1.1`) publish to npm `latest` only so DSH surfaces updates automatically. Prereleases (`-rc.*` / `-beta.*`) are published on demand with `--tag next` (visible in DSH via **Show prereleases**); stable releases do not maintain a duplicate `next` tag.
+
 ```sh
 git clone https://github.com/NianjunZou/dsh-code-intel.git
 cd dsh-code-intel
