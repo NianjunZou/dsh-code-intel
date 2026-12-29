@@ -15,21 +15,21 @@ const readme = readFileSync(join(root, 'README.md'), 'utf8')
 const host = readFileSync(join(root, 'lib/index.js'), 'utf8')
 const clientSource = readFileSync(join(root, 'client/client.js'), 'utf8')
 
-if (pkg.name !== 'dsh-code-intel') fail(`Unexpected package.json name: ${pkg.name}`)
+if (pkg.name !== '@pianner/dsh-code-intel') fail(`Unexpected package.json name: ${pkg.name}`)
 if (!pkg.engines?.dsh || !pkg.engines?.node) fail('package.json missing engines.dsh or engines.node')
 if (pkg.license !== 'MIT') fail(`Expected MIT license, got: ${pkg.license}`)
 for (const scriptName of ['test', 'check']) {
   if (!pkg.scripts?.[scriptName]) fail(`package.json missing scripts.${scriptName}`)
 }
 
-if (!/^\s*name:\s*(['"]?)dsh-code-intel\1\s*$/m.test(patch)) {
-  fail('cordis.patch.yml must declare name: dsh-code-intel')
+if (!/^\s*name:\s*(['"]?)@pianner\/dsh-code-intel\1\s*$/m.test(patch)) {
+  fail("cordis.patch.yml must declare name: '@pianner/dsh-code-intel'")
 }
 if (!/export\s+const\s+name\s*=/.test(host) || !/export\s+function\s+apply\s*\(/.test(host)) {
   fail('lib/index.js must use named exports (name, apply)')
 }
-if (!clientSource.includes("id: 'dsh-code-intel'")) {
-  fail("client/client.js module loader id must match 'dsh-code-intel'")
+if (!clientSource.includes("id: '@pianner/dsh-code-intel'")) {
+  fail("client/client.js module loader id must match '@pianner/dsh-code-intel'")
 }
 if (/#[0-9a-fA-F]{3,8}\b/.test(clientSource) || /\brgba?\s*\(/.test(clientSource)) {
   fail('client/client.js must use host CSS tokens rather than hex/rgb color literals')

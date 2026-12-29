@@ -1,4 +1,4 @@
-# `dsh-code-intel`
+# `@pianner/dsh-code-intel`
 
 Zero-RAG, **Java-first** dual-layer code intelligence for DeepSeek Harness.
 

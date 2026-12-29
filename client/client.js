@@ -11,7 +11,7 @@
  * Uses only host `--dsw-alias-*` / `--dsw-radius-*` tokens and shared UI primitives.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-code-intel',
+  id: '@pianner/dsh-code-intel',
   factory: (require) => {
     var module = { exports: {} }
     var exports = module.exports
@@ -25,6 +25,7 @@ window.__ModuleLoader__.load({
     } = require('@deepseek-ai/dsh-client-ui-primitives')
 
     const NS = 'dsh-code-intel'
+    const BUNDLE_ID = '@pianner/dsh-code-intel'
     const STYLE_ID = 'dsh-code-intel-styles'
 
     const CSS = `
@@ -546,7 +547,7 @@ window.__ModuleLoader__.load({
       }, page)), 'dsh-code-intel: built-in settings entry')
       ctx.effect(() => ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
         name: 'plugins.bundle.config',
-        key: NS,
+        key: BUNDLE_ID,
         locale: NS,
       }, page)), 'dsh-code-intel: plugin page configuration')
     }

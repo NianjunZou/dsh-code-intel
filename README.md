@@ -1,4 +1,4 @@
-# `dsh-code-intel`
+# `@pianner/dsh-code-intel`
 
 Zero-RAG, **Java-first** dual-layer code intelligence plugin for DeepSeek Harness (`>=0.3.0-rc.4 <0.5.0-0`).
 
@@ -17,7 +17,7 @@ Designed specifically for multi-session, multi-worktree Java & polyglot developm
 
 ## Installation & Verification
 
-Install from source in DSH (**Plugins → Add plugin**) by selecting a local clone of `https://github.com/NianjunZou/dsh-code-intel`:
+Install via npm (`@pianner/dsh-code-intel`) in DSH (**Plugins → Add plugin**), or select a local clone of `https://github.com/NianjunZou/dsh-code-intel`:
 
 ```sh
 git clone https://github.com/NianjunZou/dsh-code-intel.git

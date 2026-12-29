@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2026-12-30)
+
+- Scoped package name as `@pianner/dsh-code-intel` (`plugins.bundle.config` key aligned) and added public `publishConfig` for npm release.
+
 ## 0.1.0 (2026-12-29)
 
 - Initial release introducing a zero-RAG, Java-first dual-layer code intelligence plugin (`dsh-code-intel`).

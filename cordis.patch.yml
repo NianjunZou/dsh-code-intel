@@ -1,3 +1,3 @@
 - insert:
-    - id: code-intel
-      name: dsh-code-intel
+    - id: dsh-code-intel
+      name: '@pianner/dsh-code-intel'

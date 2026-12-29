@@ -16,4 +16,4 @@
 ## Client Slots & Config Namespace
 
 - Namespace: `dsh-code-intel` (Cordis `configForms.get('dsh-code-intel')`)
-- Slots: `plugins.item` and `plugins.bundle.config` (`key: 'dsh-code-intel'`)
+- Slots: `plugins.item` (`id: 'dsh-code-intel'`) and `plugins.bundle.config` (`key: '@pianner/dsh-code-intel'`)

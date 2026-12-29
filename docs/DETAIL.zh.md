@@ -1,4 +1,4 @@
-# `dsh-code-intel`（代码智能）
+# `@pianner/dsh-code-intel`（代码智能）
 
 面向 DeepSeek Harness 的**免 RAG、Java 优先**双层代码语义引擎，专为多会话并发切换多个仓库 / Git worktree 的场景设计。
 
