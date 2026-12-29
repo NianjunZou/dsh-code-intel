@@ -1,4 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="代码智能">
-  <rect x="2" y="2" width="28" height="28" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
-  <path d="M11.5 11.5L7 16l4.5 4.5M20.5 11.5L25 16l-4.5 4.5M17.8 9.5l-3.6 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36" fill="none" role="img" aria-label="代码智能">
+  <rect x="4" y="4" width="28" height="28" rx="8" fill="url(#dci_bg)"/>
+  <path d="M13.2 13.5L8.8 18l4.4 4.5M22.8 13.5L27.2 18l-4.4 4.5M19.8 11.8l-3.6 12.4" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="dci_bg" x1="18" y1="4" x2="18" y2="32" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#14B8A6"/>
+      <stop offset="1" stop-color="#0F766E"/>
+    </linearGradient>
+  </defs>
 </svg>
